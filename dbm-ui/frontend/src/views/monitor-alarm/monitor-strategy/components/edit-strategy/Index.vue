@@ -91,6 +91,7 @@
             v-if="isMonitorTargetsShow"
             ref="monitorTargetRef"
             :cluster-list="clusterList"
+            :cluster-tags="data.cluster_tags"
             :customs="data.custom_conditions"
             :is-new="isChildNew"
             :is-promql="props.data.isPolicyTypePromQL"
@@ -518,6 +519,8 @@
     return data;
   };
 
+  const getVoiceNotice = () => props.data.notify_config.voice_notice || 'parallel';
+
   const setChangedInfo = () => {
     setTimeout(() => {
       const { aggInfo, detectsConfig, notifyConfig, testRules } = getConfirmValue();
@@ -541,7 +544,7 @@
         no_data_config: deepNumberToStringSafe(_.cloneDeep(formModel.noDataConfig)),
         notify_config: deepNumberToStringSafe({
           ...notifyConfig,
-          voice_notice: props.data.notify_config.voice_notice, // 语音拨打顺序，不作为自定义修改的判断条件
+          voice_notice: getVoiceNotice(), // 语音拨打顺序，不作为自定义修改的判断条件
         }),
         notify_rules: deepNumberToStringSafe(_.cloneDeep(formModel.notifyRules)),
         test_rules: deepNumberToStringSafe(testRules),
@@ -581,9 +584,10 @@
           no_data_config: deepNumberToStringSafe(
             _.cloneDeep(props.data.no_data_config),
           ) as MonitorPolicyModel['no_data_config'],
-          notify_config: deepNumberToStringSafe(
-            _.cloneDeep(props.data.notify_config),
-          ) as MonitorPolicyModel['notify_config'],
+          notify_config: deepNumberToStringSafe({
+            ..._.cloneDeep(props.data.notify_config),
+            voice_notice: getVoiceNotice(),
+          }) as MonitorPolicyModel['notify_config'],
           notify_rules: deepNumberToStringSafe(
             _.cloneDeep(props.data.notify_rules),
           ) as MonitorPolicyModel['notify_rules'],
@@ -599,7 +603,7 @@
             ? getBizDefaultGroupIds()
             : props.data.notify_groups.filter((id) => id in props.alarmGroupNameMap);
         formModel.noDataConfig = _.cloneDeep(props.data.no_data_config);
-        formModel.voiceNotice = props.data.notify_config.voice_notice || 'parallel';
+        formModel.voiceNotice = getVoiceNotice();
 
         const detectsConfig = _.cloneDeep(props.data.detects_config) as unknown as UnwrapRef<
           typeof formModel
@@ -737,21 +741,32 @@
     await formRef.value.validate();
 
     const { aggInfo, detectsConfig, notifyConfig, testRules } = getConfirmValue();
-    const { custom_conditions, targets } = isMonitorTargetsShow.value
-      ? monitorTargetRef.value.getValue()
-      : {
-          custom_conditions: props.data.custom_conditions,
-          targets: [
-            {
-              level: MonitorTargetLevel.BIZ,
-              rule: {
-                key: MonitorTargetLevel.BIZ,
-                method: props.data.isPolicyTypePromQL ? '=' : 'eq',
-                value: [currentBizId],
+    let targetValue: {
+      cluster_tags: MonitorPolicyModel['cluster_tags'];
+      custom_conditions: MonitorPolicyModel['custom_conditions'];
+      targets: MonitorPolicyModel['targets'];
+    };
+    try {
+      targetValue = isMonitorTargetsShow.value
+        ? await monitorTargetRef.value.getValue()
+        : {
+            cluster_tags: [],
+            custom_conditions: props.data.custom_conditions,
+            targets: [
+              {
+                level: MonitorTargetLevel.BIZ,
+                rule: {
+                  key: MonitorTargetLevel.BIZ,
+                  method: props.data.isPolicyTypePromQL ? '=' : 'eq',
+                  value: [currentBizId],
+                },
               },
-            },
-          ],
-        };
+            ],
+          };
+    } catch {
+      return;
+    }
+    const { cluster_tags, custom_conditions, targets } = targetValue;
 
     const getPolicyTag = (): MonitorPolicyModel['policy_tag'] => {
       // 继承时
@@ -777,6 +792,7 @@
 
     const reqParams = {
       agg_info: aggInfo,
+      cluster_tags,
       custom_conditions,
       detects_config: detectsConfig,
       is_enabled: formModel.isEnabled,

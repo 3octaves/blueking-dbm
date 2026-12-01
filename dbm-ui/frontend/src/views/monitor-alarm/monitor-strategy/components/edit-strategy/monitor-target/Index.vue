@@ -25,7 +25,32 @@
       class="mt-16"
       theme="warning"
       :title="t('子策略的监控目标优先级高于父策略，匹配到条件的对象将使用子策略的告警配置')" />
-    <div class="content-box">
+    <BkAlert
+      class="mt-16"
+      theme="warning"
+      :title="t('按对象条件优先于按集群标签；同一配置方式下按创建时间由新到旧生效')" />
+    <div class="target-mode-box mt-16">
+      <div class="target-mode-title">{{ t('配置方式') }}</div>
+      <BkRadioGroup
+        v-model="targetMode"
+        type="card"
+        @change="handleModeChange">
+        <BkRadioButton :label="MonitorPolicyModel.TargetMode.OBJECT">
+          {{ t('按对象条件') }}
+        </BkRadioButton>
+        <BkRadioButton :label="MonitorPolicyModel.TargetMode.TAG">
+          {{ t('按集群标签') }}
+        </BkRadioButton>
+      </BkRadioGroup>
+    </div>
+    <TagConditionEditor
+      v-show="targetMode === MonitorPolicyModel.TargetMode.TAG"
+      ref="tagEditorRef"
+      :cluster-tags="props.clusterTags"
+      @change="handleChange" />
+    <div
+      v-show="targetMode === MonitorPolicyModel.TargetMode.OBJECT"
+      class="content-box">
       <div
         v-for="item in flowList"
         :key="item.id"
@@ -90,11 +115,14 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n';
 
+  import type { MonitorClusterTag, MonitorTargetMode } from '@services/model/monitor/monitor-policy';
   import MonitorPolicyModel from '@services/model/monitor/monitor-policy';
 
   import { useGlobalBizs } from '@stores';
 
   import { MonitorTargetLevel } from '@common/const';
+
+  import TagConditionEditor from './TagConditionEditor.vue';
 
   type TargetItem = MonitorPolicyModel['targets'][number];
   type CustomItem = MonitorPolicyModel['custom_conditions'][number];
@@ -117,6 +145,7 @@
 
   interface Props {
     clusterList: SelectItem<string>[];
+    clusterTags?: MonitorClusterTag[];
     customs: CustomItem[];
     isNew: boolean;
     isPromql: boolean;
@@ -125,12 +154,26 @@
 
   type Emits = (e: 'change') => void;
 
+  interface MonitorTargetValue {
+    cluster_tags: MonitorClusterTag[];
+    custom_conditions: CustomItem[];
+    targets: TargetItem[];
+  }
+
+  interface TagEditorExpose {
+    clearValidate: () => void;
+    getValue: () => Promise<MonitorClusterTag[]>;
+    reset: () => void;
+  }
+
   interface Exposes {
-    getValue: () => any;
+    getValue: () => Promise<MonitorTargetValue>;
     resetValue: () => void;
   }
 
-  const props = defineProps<Props>();
+  const props = withDefaults(defineProps<Props>(), {
+    clusterTags: () => [],
+  });
   const emits = defineEmits<Emits>();
 
   const { t } = useI18n();
@@ -223,12 +266,22 @@
     return [...targetList, ...customList];
   };
 
+  const tagEditorRef = ref<TagEditorExpose>();
+
+  const flowList = ref<FlowListType>([]);
+  const targetMode = ref<MonitorTargetMode>(
+    props.clusterTags.length > 0 ? MonitorPolicyModel.TargetMode.TAG : MonitorPolicyModel.TargetMode.OBJECT,
+  );
+
   const rules = [
     {
       message: t('至少填写一个条件，子策略需通过条件匹配特定对象。'),
       required: true,
       trigger: 'change',
       validator: () => {
+        if (targetMode.value === MonitorPolicyModel.TargetMode.TAG) {
+          return true;
+        }
         return flowList.value.some((item) => {
           if (isFuzzyInput(item.method)) {
             return !!item.value;
@@ -241,8 +294,6 @@
   ];
 
   const formItemRef = useTemplateRef('formItem');
-
-  const flowList = ref<FlowListType>([]);
 
   // const displayFlowList = computed(() => flowList.value.filter((item) => item.isShow));
   // const isCustomExist = computed(() => props.customs.length > 0);
@@ -260,6 +311,25 @@
     },
   );
 
+  watch(
+    () => props.clusterTags,
+    () => {
+      targetMode.value =
+        props.clusterTags.length > 0 ? MonitorPolicyModel.TargetMode.TAG : MonitorPolicyModel.TargetMode.OBJECT;
+      tagEditorRef.value?.reset();
+    },
+    { deep: true },
+  );
+
+  const handleModeChange = () => {
+    if (targetMode.value === MonitorPolicyModel.TargetMode.TAG) {
+      tagEditorRef.value?.clearValidate();
+    } else {
+      handleChange();
+    }
+    emits('change');
+  };
+
   const handleChange = () => {
     formItemRef.value!.validate();
     emits('change');
@@ -274,18 +344,8 @@
   //   }
   // };
 
-  const getFinalValue = () => {
-    const customs = flowList.value
-      .filter((item) => item.isCustom)
-      .map((row) => ({
-        condition: 'and',
-        dimension_name: /[\u4e00-\u9fa5]/.test(row.title) ? row.id : row.title,
-        key: row.id,
-        method: props.isPromql ? promqlDisplayOptionMap[row.method] : row.method,
-        value: isFuzzyInput(row.method) ? [row.value] : row.valueList,
-      }));
-
-    const defalutTarget = props.isNew
+  const getBaseTargets = (): TargetItem[] =>
+    props.isNew
       ? [
           {
             level: MonitorTargetLevel.BIZ,
@@ -299,6 +359,18 @@
       : props.targets.filter(
           (item) => ![MonitorTargetLevel.CLUSTER, MonitorTargetLevel.CUSTOM].includes(item.level as MonitorTargetLevel),
         );
+
+  const getObjectValue = (): MonitorTargetValue => {
+    const customs = flowList.value
+      .filter((item) => item.isCustom)
+      .map((row) => ({
+        condition: 'and',
+        dimension_name: /[\u4e00-\u9fa5]/.test(row.title) ? row.id : row.title,
+        key: row.id,
+        method: props.isPromql ? promqlDisplayOptionMap[row.method] : row.method,
+        value: isFuzzyInput(row.method) ? [row.value] : row.valueList,
+      }));
+
     const targetList = flowList.value
       .filter((item) => !item.isCustom)
       .map((row) => ({
@@ -309,30 +381,43 @@
           value: isFuzzyInput(row.method) ? [row.value] : row.valueList,
         },
       }));
-    const targets = [
-      ...defalutTarget,
-      ...targetList,
-      ...customs.map((customsItem) => ({
-        level: MonitorTargetLevel.CUSTOM,
-        rule: {
-          key: customsItem.key,
-          method: customsItem.method,
-          value: customsItem.value,
-        },
-      })),
-    ];
+
     return {
+      cluster_tags: [],
       custom_conditions: customs,
-      targets,
+      targets: [
+        ...getBaseTargets(),
+        ...targetList,
+        ...customs.map((customsItem) => ({
+          level: MonitorTargetLevel.CUSTOM,
+          rule: {
+            key: customsItem.key,
+            method: customsItem.method,
+            value: customsItem.value,
+          },
+        })),
+      ],
+    };
+  };
+
+  const getTagValue = async (): Promise<MonitorTargetValue> => {
+    const clusterTags = await tagEditorRef.value!.getValue();
+    return {
+      cluster_tags: clusterTags,
+      custom_conditions: [],
+      targets: getBaseTargets(),
     };
   };
 
   defineExpose<Exposes>({
     getValue() {
-      return getFinalValue();
+      return targetMode.value === MonitorPolicyModel.TargetMode.TAG ? getTagValue() : Promise.resolve(getObjectValue());
     },
     resetValue() {
+      targetMode.value =
+        props.clusterTags.length > 0 ? MonitorPolicyModel.TargetMode.TAG : MonitorPolicyModel.TargetMode.OBJECT;
       flowList.value = initFlowList();
+      tagEditorRef.value?.reset();
     },
   });
 </script>
@@ -368,6 +453,14 @@
 
       .sub-title {
         font-size: 12px;
+      }
+    }
+
+    .target-mode-box {
+      .target-mode-title {
+        margin-bottom: 8px;
+        font-weight: bolder;
+        color: #313238;
       }
     }
 

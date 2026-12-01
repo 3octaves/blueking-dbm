@@ -12,6 +12,7 @@
  */
 import dayjs from 'dayjs';
 
+import { TAG_ANY_VALUE } from '@services/model/ticket-flow-describe/TicketFlowDescribe';
 import type { BizItem } from '@services/types';
 
 import { MonitorTargetLevel } from '@common/const';
@@ -19,6 +20,16 @@ import { MonitorTargetLevel } from '@common/const';
 import { utcDisplayTime } from '@utils';
 
 import { t } from '@locales/index';
+
+export interface MonitorClusterTag {
+  id: number;
+  invalid_values?: string[];
+  is_invalid?: boolean;
+  tag_key: string;
+  tag_value: string;
+}
+
+export type MonitorTagInvalidState = 'normal' | 'partial' | 'invalid';
 
 export default class MonitorPolicy {
   static MULTI = 'multi';
@@ -41,6 +52,11 @@ export default class MonitorPolicy {
     label: MonitorPolicy.PolicyTypeTextMap[item],
     value: item,
   }));
+
+  static TargetMode = {
+    OBJECT: 'object',
+    TAG: 'tag',
+  } as const;
 
   /**
    * @param name - 策略名称
@@ -71,6 +87,7 @@ export default class MonitorPolicy {
   }[];
   bk_biz_id: number; // 所属业务，等于0则属于平台策略
   child: MonitorPolicy[];
+  cluster_tags: MonitorClusterTag[];
   create_at: string;
   creator: string;
   custom_conditions: {
@@ -173,6 +190,7 @@ export default class MonitorPolicy {
     this.bk_biz_id = payload.bk_biz_id;
     this.creator = payload.creator;
     this.child = payload.child || [];
+    this.cluster_tags = payload.cluster_tags || [];
     this.create_at = payload.create_at;
     this.custom_conditions = payload.custom_conditions;
     this.details = payload.details;
@@ -207,6 +225,27 @@ export default class MonitorPolicy {
   }
   get expression() {
     return this.details.items[0].expression;
+  }
+
+  get invalidTagReason(): 'key' | 'values' | '' {
+    if (this.cluster_tags.some((item) => item.tag_value === TAG_ANY_VALUE && item.is_invalid)) {
+      return 'key';
+    }
+    const values = this.cluster_tags.map((item) => item.tag_value);
+    if (values.length > 0 && this.invalidTagValues.length >= values.length) {
+      return this.cluster_tags.some((item) => item.is_invalid) ? 'key' : 'values';
+    }
+    return '';
+  }
+
+  get invalidTagValues() {
+    const values = this.cluster_tags.flatMap((item) => {
+      if (item.invalid_values?.length) {
+        return item.invalid_values;
+      }
+      return item.is_invalid ? [item.tag_value] : [];
+    });
+    return Array.from(new Set(values.filter((value) => value !== TAG_ANY_VALUE)));
   }
 
   get isChild() {
@@ -259,6 +298,25 @@ export default class MonitorPolicy {
     return MonitorPolicy.SINGLE;
   }
 
+  get tagInvalidState(): MonitorTagInvalidState {
+    if (this.cluster_tags.some((item) => item.tag_value === TAG_ANY_VALUE)) {
+      return this.invalidTagValues.length > 0 || this.cluster_tags.some((item) => item.is_invalid)
+        ? 'invalid'
+        : 'normal';
+    }
+
+    const values = this.cluster_tags.map((item) => item.tag_value);
+    const invalidValues = this.invalidTagValues;
+    if (values.length === 0 || invalidValues.length === 0) {
+      return 'normal';
+    }
+    return invalidValues.length >= values.length ? 'invalid' : 'partial';
+  }
+
+  get targetMode(): MonitorTargetMode {
+    return this.cluster_tags.length > 0 ? MonitorPolicy.TargetMode.TAG : MonitorPolicy.TargetMode.OBJECT;
+  }
+
   get timeRangesDisplay() {
     const timeRanges = this.detects_config.trigger_config.uptime.time_ranges;
     if (timeRanges.length === 0) {
@@ -299,3 +357,5 @@ export default class MonitorPolicy {
     return utcDisplayTime(this.update_at);
   }
 }
+
+export type MonitorTargetMode = (typeof MonitorPolicy.TargetMode)[keyof typeof MonitorPolicy.TargetMode];

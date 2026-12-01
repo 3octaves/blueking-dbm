@@ -1015,6 +1015,7 @@
       if (row.isInnerFake) {
         runUpdatePolicy(row.id, {
           agg_info: row.agg_info,
+          cluster_tags: row.cluster_tags,
           custom_conditions: row.custom_conditions,
           detects_config: row.detects_config,
           get_data_time: appParentInfoMap.value[row.id].update_at,
@@ -1032,6 +1033,7 @@
         runClonePolicy({
           agg_info: row.agg_info,
           bk_biz_id: window.PROJECT_CONFIG.BIZ_ID,
+          cluster_tags: row.cluster_tags,
           custom_conditions: row.custom_conditions,
           detects_config: row.detects_config,
           get_data_time: row.update_at,

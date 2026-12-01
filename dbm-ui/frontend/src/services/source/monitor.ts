@@ -21,6 +21,7 @@ import type { DBTypes } from '@common/const';
 
 interface UpdatePolicyParams {
   agg_info: MonitorPolicyModel['agg_info'];
+  cluster_tags?: MonitorPolicyModel['cluster_tags'];
   custom_conditions: MonitorPolicyModel['custom_conditions'];
   detects_config: MonitorPolicyModel['detects_config'];
   get_data_time?: string;
