@@ -154,7 +154,16 @@ export function hscalingComponent(params: {
   k8sClusterName: string;
   namespace: string;
 }) {
-  return http.post(`${getRootPath()}/hscaling_component/`, params);
+  return http.post<
+    | {
+        ticket_id: number;
+      }
+    | {
+        kind: string;
+        namespace: string;
+        opsRequestName: string;
+      }
+  >(`${getRootPath()}/hscaling_component/`, params);
 }
 
 /**
