@@ -92,6 +92,7 @@
 
   const { t } = useI18n();
   const userProfile = useUserProfile();
+  const router = useRouter();
 
   const dialogRef = useTemplateRef('dialog');
   const formRef = useTemplateRef('form');
@@ -138,8 +139,18 @@
 
   const { loading: isSubmittingLoading, run: runHscalingComponent } = useRequest(hscalingComponent, {
     manual: true,
-    onSuccess() {
+    onSuccess: (response) => {
       isShow.value = false;
+      // vmstorage 专用 flow 返回 ticket_id，需跳转单据详情；其余组件返回 success，不做处理
+      if ('ticket_id' in response) {
+        router.push({
+          name: 'bizTicketManage',
+          params: {
+            ticketId: response.ticket_id,
+          },
+        });
+        return;
+      }
       emits('success');
     },
   });
