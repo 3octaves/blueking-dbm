@@ -15,14 +15,14 @@ export interface QueryApply extends DetailBase {
   component_list: [
     {
       component_name: 'vmselect';
-      env: {
-        EXTRA_ARGS: {
-          storageNode: string;
+      /** 旧单据字段：新单据不再写入，保留用于历史单据详情兼容展示 */
+      env?: {
+        EXTRA_ARGS?: {
+          storageNode?: string;
         };
       };
       replicas: number;
       request_cpu: string;
-
       request_memory: string;
       version: string;
     },
@@ -34,5 +34,10 @@ export interface QueryApply extends DetailBase {
   k8s_cluster_name: string;
   major_version: string; // 大版本
   remark: string;
-  // storage_nodes: string;
+  storage_cluster_ids: number[];
+  storage_clusters?: {
+    cluster_id: number;
+    cluster_name: string;
+    master_domain: string;
+  }[];
 }

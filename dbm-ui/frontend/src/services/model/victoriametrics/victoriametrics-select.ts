@@ -78,7 +78,13 @@ export default class VictoriametricsSelect extends ClusterBase {
   // 入口由后端拼好端口返回；查询集群 write_entry 仅在存在主入口时返回
   query_entry: string;
   status: 'normal' | 'abnormal';
-  // 查询集群关联的外部 Storage 节点（多节点中文逗号分隔），来源/字段契约待后端确认（占位）
+  // 查询集群的存储来源标准集群，字段名待后端确认
+  storage_clusters: {
+    cluster_id: number;
+    cluster_name: string;
+    master_domain: string;
+  }[];
+  // 查询集群关联的外部 Storage 节点（历史字段，详情不再展示）
   storage_nodes: string[];
   update_at: string;
   updater: string;
@@ -121,6 +127,7 @@ export default class VictoriametricsSelect extends ClusterBase {
     this.phase_name = payload.phase_name || '';
     this.status = payload.status || '';
     this.storage_nodes = payload.storage_nodes || [];
+    this.storage_clusters = payload.storage_clusters || [];
     this.update_at = payload.update_at || '';
     this.updater = payload.updater;
   }

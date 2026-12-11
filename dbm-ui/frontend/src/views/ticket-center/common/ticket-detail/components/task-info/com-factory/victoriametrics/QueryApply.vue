@@ -55,8 +55,8 @@
           :title="t('节点数')" />
       </TicketInfoTable>
     </InfoItem>
-    <InfoItem :label="t('Storage 节点')">
-      {{ ticketDetails.details.component_list[0].env.EXTRA_ARGS.storageNode || '--' }}
+    <InfoItem :label="storageSourceLabel">
+      {{ storageSourceDisplay }}
     </InfoItem>
   </InfoList>
 </template>
@@ -86,6 +86,17 @@
   const { t } = useI18n();
 
   const cityName = ref('--');
+
+  const storageSourceLabel = computed(() =>
+    props.ticketDetails.details.storage_clusters?.length ? t('存储来源集群') : t('Storage 节点'),
+  );
+  const storageSourceDisplay = computed(() => {
+    const { details } = props.ticketDetails;
+    if (details.storage_clusters?.length) {
+      return details.storage_clusters.map((item) => item.cluster_name || item.master_domain).join('、');
+    }
+    return details.component_list[0]?.env?.EXTRA_ARGS?.storageNode || '--';
+  });
 
   useRequest(getRegions, {
     onSuccess: (cityList) => {

@@ -27,6 +27,24 @@
           target="_blank">
           <BkButton size="small"> WebUI </BkButton>
         </a>
+        <div class="ml-4">
+          <OperationBtnStatusTips :data="data">
+            <AuthButton
+              v-bk-tooltips="{
+                disabled: data.isClusterNormal,
+                content: t('集群状态非正常，无法修改'),
+                placement: 'right',
+              }"
+              action-id="k8s_victoriametrics_manage"
+              :disabled="data.operationDisabled"
+              :permission="data.permission.k8s_victoriametrics_manage"
+              :resource="data.id"
+              size="small"
+              @click="handleModifyStorageSource(data)">
+              {{ t('修改存储来源集群') }}
+            </AuthButton>
+          </OperationBtnStatusTips>
+        </div>
         <div
           v-if="data.isOnline"
           v-db-console="'victoriametrics.selectClusterList.disable'"
@@ -79,12 +97,12 @@
               </template>
               <template v-else>--</template>
             </template>
-            <template #storageNode>
-              <template v-if="data.storage_nodes.length">
+            <template #storageSourceClusters>
+              <template v-if="data.storage_clusters?.length">
                 <div
-                  v-for="node in data.storage_nodes"
-                  :key="node">
-                  {{ node }}
+                  v-for="item in data.storage_clusters"
+                  :key="item.cluster_id">
+                  {{ item.cluster_name || item.master_domain }}
                 </div>
               </template>
               <span v-else>--</span>
@@ -109,6 +127,11 @@
             @refresh="handleRefresh" />
         </template>
       </ActionPanel>
+      <ModifyStorageSource
+        v-if="modifyClusterData"
+        v-model:is-show="isShowModifyStorageSource"
+        :cluster-data="modifyClusterData"
+        @change="fetchDetailData" />
     </template>
   </div>
 </template>
@@ -132,6 +155,7 @@
   } from '@views/db-manage/common/cluster-details';
   import { useK8sClusterRestart, useOperateClusterBasic } from '@views/db-manage/common/hooks';
   import OperationBtnStatusTips from '@views/db-manage/common/OperationBtnStatusTips.vue';
+  import ModifyStorageSource from '@views/db-manage/victoriametrics/common/modify-storage-source/Index.vue';
 
   import { execCopy } from '@utils';
 
@@ -148,6 +172,15 @@
 
   const data = ref<VictoriametricsSelectDetailModel>();
   const isLoading = ref(false);
+  const modifyClusterData = ref<{
+    id: number;
+    storage_clusters?: {
+      cluster_id: number;
+      cluster_name: string;
+      master_domain: string;
+    }[];
+  }>();
+  const isShowModifyStorageSource = ref(false);
 
   const { run: fetchClusterDetail } = useRequest(getVictoriametricsSelectDetail, {
     manual: true,
@@ -164,6 +197,14 @@
     fetchClusterDetail({
       id: props.clusterId,
     });
+  };
+
+  const handleModifyStorageSource = (clusterData: VictoriametricsSelectDetailModel) => {
+    modifyClusterData.value = {
+      id: clusterData.id,
+      storage_clusters: clusterData.storage_clusters,
+    };
+    isShowModifyStorageSource.value = true;
   };
 
   const { handleDisableCluster } = useOperateClusterBasic(ClusterTypes.K8S_VICTORIAMETRICS, {
