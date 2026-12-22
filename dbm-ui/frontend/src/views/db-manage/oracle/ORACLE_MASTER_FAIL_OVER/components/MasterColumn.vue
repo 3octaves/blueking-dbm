@@ -55,6 +55,7 @@
 
   import type { FailOverMaster, SelectorMachine } from '../types';
   import { createFailOverMaster } from '../types';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Props {
     selected: {
@@ -76,11 +77,12 @@
 
   // 主从 tab 只列主库主机（instance_role=primary）
   const dataSourceMap = {
-    [ClusterTypes.ORACLE_PRIMARY_STANDBY]: (params: ServiceParameters<typeof getOracleHaMachineList>) =>
-      getOracleHaMachineList({
-        ...params,
+    [ClusterTypes.ORACLE_PRIMARY_STANDBY]: withFixedParams(
+      {
         instance_role: 'primary',
-      }),
+      },
+      (params: ServiceParameters<typeof getOracleHaMachineList>) => getOracleHaMachineList(params),
+    ),
   };
 
   const showSelector = ref(false);

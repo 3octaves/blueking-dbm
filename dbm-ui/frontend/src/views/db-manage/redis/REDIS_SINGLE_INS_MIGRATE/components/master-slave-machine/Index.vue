@@ -100,6 +100,7 @@
   import { random } from '@utils';
 
   import OldMasterSlaveHostColumn from '../OldMasterSlaveHostColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Exposes {
     getValue: () => Promise<Redis.ResourcePool.MigrateSingle['infos']>;
@@ -238,11 +239,12 @@
 
   // 限定单节点集群（RedisInstance）主机，异常主机/实例禁选
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisMachineList>) =>
-      getRedisMachineList({
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         cluster_type: ClusterTypes.REDIS_INSTANCE,
-        ...params,
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisMachineList>) => getRedisMachineList(params),
+    ),
   };
 
   const disableSelectMethod = (data: RedisMachineModel) => {

@@ -89,6 +89,7 @@
   import OldMasterSlaveHostColumn from '../OldMasterSlaveHostColumn.vue';
 
   import ClusterBatchColumn from './components/ClusterBatchColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Exposes {
     getValue: () => Promise<Redis.ResourcePool.MigrateSingle['infos']>;
@@ -188,11 +189,12 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: ClusterTypes.REDIS_INSTANCE,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<ClusterTypes, TabItem>;
 

@@ -104,6 +104,7 @@
   import { random } from '@utils';
 
   import StatInfoColumnGroup from './components/StatInfoColumnGroup.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface IRowData {
     instance: NonNullable<ComponentProps<typeof InstanceColumn>['modelValue']>;
@@ -122,16 +123,17 @@
   ];
 
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisInstances>) =>
-      getRedisInstances({
-        ...params,
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         cluster_type: [
           ClusterTypes.TWEMPROXY_REDIS_INSTANCE,
           ClusterTypes.PREDIXY_REDIS_CLUSTER,
           ClusterTypes.REDIS_INSTANCE,
         ].join(','),
         role: 'redis_master',
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisInstances>) => getRedisInstances(params),
+    ),
   };
 
   const formRef = useTemplateRef('form');

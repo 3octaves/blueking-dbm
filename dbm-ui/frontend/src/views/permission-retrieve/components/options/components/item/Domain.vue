@@ -57,6 +57,7 @@
   import accoutMap from '../../components/common/config';
 
   import BatchInput from './components/BatchInput.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   type SelectorModelType = TendbhaModel | TendbsingleModel | SpiderModel;
 
@@ -93,24 +94,28 @@
 
   const clusterTabListConfig = {
     [ClusterTypes.TENDBHA]: {
-      getResourceList: (params: ServiceParameters<typeof getTendbhaList>) => {
+      getResourceList: withFixedParams(
+        {},
+        (params: ServiceParameters<typeof getTendbhaList>) => {
         // eslint-disable-next-line
         params.master_domain = params.domain;
         // eslint-disable-next-line
         delete params.domain;
         return getTendbhaList(params);
-      },
+        }),
       name: t('高可用-主域名'),
       showPreviewResultTitle: true,
     },
     tendbhaSlave: {
-      getResourceList: (params: ServiceParameters<typeof getTendbhaSalveList>) => {
+      getResourceList: withFixedParams(
+        {},
+        (params: ServiceParameters<typeof getTendbhaSalveList>) => {
         // eslint-disable-next-line
         params.slave_domain = params.domain;
         // eslint-disable-next-line
         delete params.domain;
         return getTendbhaSalveList(params);
-      },
+        }),
       name: t('高可用-从域名'),
       showPreviewResultTitle: true,
     },

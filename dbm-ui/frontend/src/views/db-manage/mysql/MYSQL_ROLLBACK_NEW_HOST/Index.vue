@@ -184,6 +184,7 @@
   import TimeBackupRecordColumn from '@views/db-manage/mysql/MYSQL_FIXPOINT_EXIST_CLUSTER/components/time-backup-record-column/Index.vue';
 
   import { random, switchSiblingRoute } from '@utils';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   /** 目标规格：只读派生，除展示字段外还需要规格 id 用于资源预览 */
   interface TargetSpecData extends TargetSpecItem {
@@ -241,7 +242,9 @@
 
   const clusterSelectorConfig = {
     [ClusterTypes.TENDBHA]: {
-      getResourceList: async (params: ServiceParameters<typeof getTendbhaList>) => {
+      getResourceList: withFixedParams(
+        {},
+        async (params: ServiceParameters<typeof getTendbhaList>) => {
         // 先过滤再分页，避免仅过滤当前页导致空页与总数不一致。
         const data = await getTendbhaList({ ...params, limit: -1, offset: 0 });
         const results = data.results.filter((cluster) => !clusterDisableRule.handler(cluster));
@@ -251,7 +254,7 @@
           count: results.length,
           results: limit === -1 ? results.slice(offset) : results.slice(offset, offset + limit),
         };
-      },
+        }),
       id: ClusterTypes.TENDBHA,
       multiple: false,
       name: 'TenDBHA',

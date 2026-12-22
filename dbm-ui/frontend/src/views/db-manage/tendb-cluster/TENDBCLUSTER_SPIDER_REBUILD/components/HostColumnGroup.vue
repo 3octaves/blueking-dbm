@@ -89,6 +89,7 @@
 
   import DbStatus from '@components/db-status/index.vue';
   import InstanceSelector from '@components/instance-selector-new/Index.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   export type SelectorHost = TendbInstanceModel;
 
@@ -122,11 +123,12 @@
   const { t } = useI18n();
 
   const dataSourceMap = {
-    [ClusterTypes.TENDBCLUSTER]: (params: ServiceParameters<typeof getTendbclusterInstanceList>) =>
-      getTendbclusterInstanceList({
-        ...params,
+    [ClusterTypes.TENDBCLUSTER]: withFixedParams(
+      {
         role: 'spider_master,spider_slave,spider_mnt',
-      }),
+      },
+      (params: ServiceParameters<typeof getTendbclusterInstanceList>) => getTendbclusterInstanceList(params),
+    ),
   };
 
   const statusTheme = computed(() => {

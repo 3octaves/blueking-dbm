@@ -164,6 +164,13 @@
 
   import ClusterInstanceStatus from '@components/cluster-instance-status/Index.vue';
   import DbTable from '@components/db-table/IndexNew.vue';
+  import {
+    getFixedParams,
+    mergeFixedParams,
+    restrictCandidates,
+    type FixedParams,
+    type TaggedDataSource,
+  } from '@components/selector-with-fixed-params';
 
   import useClusterInstaceList from '@views/db-manage/hooks/useClusterInstaceList';
 
@@ -172,7 +179,7 @@
   export interface Props<C extends ISupportClusterType> {
     clusterType: ISupportClusterType;
     dataSourceMap?: {
-      [key in C]?: ReturnType<typeof useClusterInstaceList<key>>;
+      [key in C]?: TaggedDataSource;
     };
     disableSelectMethod?: (data: InstanceModel<C>) => boolean | string;
     selected: InstanceModel<C>[];
@@ -189,19 +196,83 @@
   const { t } = useI18n();
   const requestHandler = useClusterInstaceList(props.clusterType);
 
-  const { quickSearchData, quickSearchValue } = useInstanceQuickSearch({ cluster_type: props.clusterType });
-  const { data: columnFilter } = useInstanceColumnFilter({
+  const { quickSearchData: rawQuickSearchData, quickSearchValue } = useInstanceQuickSearch({
+    cluster_type: props.clusterType,
+  });
+  const { data: rawColumnFilter } = useInstanceColumnFilter({
     cluster_type: props.clusterType,
     instance_attrs: ['role', 'version', 'bk_os_name', 'bk_sub_zone', 'bk_cloud_zone'] as const,
   });
+
+  // 调用方写在查询函数上的固定参数（含筛选项字段与隐藏字段）
+  const fixedParams = computed<FixedParams>(() => getFixedParams(props.dataSourceMap?.[props.clusterType as T]));
+
+  // 候选项收敛到固定值；share hooks 被详情页复用，后处理只在选择器内做
+  const quickSearchData = computed(() =>
+    rawQuickSearchData.map((item) => {
+      const value = fixedParams.value[item.id];
+      if (value === undefined) {
+        return item;
+      }
+      if (item.remoteMethod) {
+        return {
+          ...item,
+          remoteMethod: (params: { defaultValue?: string; keyword?: string }) =>
+            item.remoteMethod!(params).then((options) => restrictCandidates(options, value)),
+        };
+      }
+      if (item.list) {
+        return { ...item, list: restrictCandidates(item.list, value) };
+      }
+      return item;
+    }),
+  );
+
+  const columnFilter = computed(() => {
+    if (!rawColumnFilter.value) {
+      return rawColumnFilter.value;
+    }
+    return Object.fromEntries(
+      Object.entries(rawColumnFilter.value).map(([key, config]) => {
+        const value = fixedParams.value[key];
+        if (value === undefined) {
+          return [key, config];
+        }
+        const newConfig = { ...config, props: { ...config.props } };
+        if (newConfig.props.list) {
+          newConfig.props.list = restrictCandidates(newConfig.props.list, value);
+        }
+        if (newConfig.props.remoteMethod) {
+          const remoteMethod = newConfig.props.remoteMethod;
+          newConfig.props.remoteMethod = (params: { defaultValue?: string; keyword?: string }) =>
+            remoteMethod(params).then((options) => restrictCandidates(options, value));
+        }
+        return [key, newConfig];
+      }),
+    );
+  });
+
+  // 搜索栏与列筛选共用的字段集合，用于判断固定参数是否命中筛选项
+  const filterFieldKeys = computed(
+    () => new Set([...rawQuickSearchData.map((item) => item.id), ...Object.keys(rawColumnFilter.value ?? {})]),
+  );
+
+  // 固定参数命中筛选项时作为初始筛选值回填顶部搜索框与列筛选
+  quickSearchValue.value = Object.fromEntries(
+    Object.entries(fixedParams.value)
+      .filter(([key]) => filterFieldKeys.value.has(key))
+      .map(([key, value]) => [key, String(value)]),
+  );
 
   const instanceTableRef = useTemplateRef('instanceTable');
 
   const containerHeight = 570 - 32 - 16; // 去除搜索框的高度和margin bottom
   const isMongodb = [ClusterTypes.MONGO_REPLICA_SET, ClusterTypes.MONGO_SHARED_CLUSTER].includes(props.clusterType);
 
-  const realDataSource: ComponentProps<typeof DbTable>['dataSource'] = (params) =>
-    (props.dataSourceMap?.[props.clusterType as T] || requestHandler)(params);
+  const realDataSource: ComponentProps<typeof DbTable>['dataSource'] = (params) => {
+    const mergedParams = mergeFixedParams(params, fixedParams.value, filterFieldKeys.value);
+    return (props.dataSourceMap?.[props.clusterType as T] || requestHandler)(mergedParams);
+  };
 
   const fetchData = () => {
     instanceTableRef.value!.fetchData(Object.assign({}, quickSearchValue.value));

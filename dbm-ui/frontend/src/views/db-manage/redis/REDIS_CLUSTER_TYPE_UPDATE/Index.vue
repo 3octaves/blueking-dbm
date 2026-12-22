@@ -187,6 +187,7 @@
   import TargetCapacityColumn from './components/target-capacity-column/Index.vue';
   import TargetClusterTypeColumn from './components/TargetClusterTypeColumn.vue';
   import TargetVersionSelectColumn from './components/TargetVersionSelectColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface IDataRow {
     cluster: {
@@ -337,11 +338,12 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: clusterRedisTypeList,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
       multiple: false,
     },
   } as unknown as Record<ClusterTypes, TabItem>;

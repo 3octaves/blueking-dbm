@@ -138,6 +138,7 @@
   import CurrentCapacityColumn from './components/CurrentCapacityColumn.vue';
   import GroupNumColumn from './components/GroupNumColumn.vue';
   import TargetCapacityColumn from './components/TargetCapacityColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface IDataRow {
     cluster: {
@@ -250,8 +251,8 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           // 暂不支持 TendisPlus 标准版
           cluster_type: [
             // ClusterTypes.TWEMPROXY_REDIS_INSTANCE,
@@ -260,8 +261,9 @@
             // ClusterTypes.TWEMPROXY_TENDIS_SSD_INSTANCE,
             ClusterTypes.PREDIXY_REDIS_CLUSTER,
           ],
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<ClusterTypes, TabItem>;
 

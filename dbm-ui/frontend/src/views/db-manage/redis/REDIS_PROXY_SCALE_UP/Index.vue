@@ -142,6 +142,7 @@
   import { random } from '@utils';
 
   import AddProxyCountColumn from './components/AddProxyCountColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface IDataRow {
     add_proxy_count: number;
@@ -250,11 +251,12 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: clusterRedisTypeList,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<string, TabConfig>;
 

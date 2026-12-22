@@ -110,6 +110,7 @@
   import { messageError, random } from '@utils';
 
   import ModuleSelectColumn from './components/ModuleSelectColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface IDataRow {
     cluster: {
@@ -183,11 +184,12 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: [ClusterTypes.PREDIXY_REDIS_CLUSTER, ClusterTypes.REDIS_INSTANCE],
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<string, TabItem>;
 

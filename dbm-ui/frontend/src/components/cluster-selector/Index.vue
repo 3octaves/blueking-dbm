@@ -175,6 +175,7 @@
   import { ClusterTypes } from '@common/const';
 
   import { type Props as QuickSearchProps } from '@components/db-quick-search/bk-quick-search/Index.vue';
+  import { withFixedParams, type TaggedDataSource } from '@components/selector-with-fixed-params';
 
   import { execCopy, messageWarn } from '@utils';
 
@@ -209,7 +210,10 @@
 
   export type TabItem = TabListType[number];
 
-  export type TabConfig = Omit<TabItem, 'tableContent' | 'resultContent'>;
+  // 调用方配置的查询接口必须带固定参数元数据，漏挂时 TS 报错；组件内置默认 tab 不受此约束
+  export type TabConfig = Omit<TabItem, 'tableContent' | 'resultContent' | 'getResourceList'> & {
+    getResourceList?: TaggedDataSource;
+  };
 
   // 按 tab id 索引的选中结果，与 Props['selected'] 同构
   export type SelectMapValueType<T> = Record<string, T[]>;
@@ -267,21 +271,23 @@
   const tabListMap: Record<string, TabItem> = {
     [ClusterTypes.MONGO_REPLICA_SET]: createTabItem({
       // 副本集与分片集群共用 getMongoList，须带上 cluster_type 区分
-      getResourceList: (params: ServiceParameters<typeof getMongoList>) =>
-        getMongoList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: ClusterTypes.MONGO_REPLICA_SET,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getMongoList>) => getMongoList(params),
+      ),
       id: ClusterTypes.MONGO_REPLICA_SET,
       name: t('副本集'),
       showPreviewResultTitle: true,
     }),
     [ClusterTypes.MONGO_SHARED_CLUSTER]: createTabItem({
-      getResourceList: (params: ServiceParameters<typeof getMongoList>) =>
-        getMongoList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: ClusterTypes.MONGO_SHARED_CLUSTER,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getMongoList>) => getMongoList(params),
+      ),
       id: ClusterTypes.MONGO_SHARED_CLUSTER,
       name: t('分片集群'),
       showPreviewResultTitle: true,
@@ -304,11 +310,12 @@
       name: t('集群选择'),
     }),
     [ClusterTypes.REDIS_INSTANCE]: createTabItem({
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: ClusterTypes.REDIS_INSTANCE,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
       id: ClusterTypes.REDIS_INSTANCE,
       name: t('Redis 主从'),
     }),

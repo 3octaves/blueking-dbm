@@ -105,6 +105,7 @@
   import OnlineSwitchTypeColumn from './components/OnlineSwitchTypeColumn.vue';
   import RedisVersionColumn from './components/RedisVersionColumn.vue';
   import TargetCapacityColumn from './components/target-capacity-column/Index.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface RowData {
     backend_group: ComponentProps<typeof TargetCapacityColumn>['modelValue'];
@@ -187,8 +188,8 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: Record<string, any>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           // 暂不支持 TendisPlus 标准版
           cluster_type: [
             ClusterTypes.TWEMPROXY_REDIS_INSTANCE,
@@ -196,8 +197,9 @@
             ClusterTypes.TWEMPROXY_TENDIS_SSD_INSTANCE,
             ClusterTypes.PREDIXY_REDIS_CLUSTER,
           ].join(','),
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<string, TabConfig>;
 

@@ -63,6 +63,7 @@
 
   import CurrentVersionColumn from '../common/CurrentVersionByIpColumn.vue';
   import TargetVersionColumn from '../common/TargetVersionByIpColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Props {
     nodeType: string;
@@ -164,11 +165,12 @@
 
   // 接入层主机：角色过滤 proxy
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisMachineList>) =>
-      getRedisMachineList({
-        ...params,
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         instance_role: 'proxy',
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisMachineList>) => getRedisMachineList(params),
+    ),
   };
 
   const tableData = ref([createRowData()]);

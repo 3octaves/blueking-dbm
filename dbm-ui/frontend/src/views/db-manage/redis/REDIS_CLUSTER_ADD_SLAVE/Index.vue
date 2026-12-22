@@ -151,6 +151,7 @@
   import { random } from '@utils';
 
   import MasterHostColumn from './components/MasterHostColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
   // import SpecColumnBefore from './components/SpecColumn.vue';
 
   interface IDataRow {
@@ -242,13 +243,14 @@
 
   // 待重建从库主机：仅列出从库有故障的机器
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisMachineList>) =>
-      getRedisMachineList({
-        ...params,
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         instance_role: 'redis_slave',
         instance_status: 'unavailable',
         limit: -1,
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisMachineList>) => getRedisMachineList(params),
+    ),
   };
 
   const rules = {

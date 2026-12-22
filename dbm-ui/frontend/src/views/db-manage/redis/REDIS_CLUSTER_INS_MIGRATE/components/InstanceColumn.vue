@@ -71,6 +71,7 @@
   import { batchSplitRegex, ipPort } from '@common/regex';
 
   import InstanceSelector from '@components/instance-selector-new/Index.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Props {
     selected: {
@@ -122,9 +123,8 @@
   const isCellSelectorShow = ref(false);
 
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisInstances>) =>
-      getRedisInstances({
-        ...params,
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         cluster_type: [
           ClusterTypes.TWEMPROXY_REDIS_INSTANCE,
           // ClusterTypes.PREDIXY_TENDISPLUS_CLUSTER,
@@ -132,7 +132,9 @@
           // ClusterTypes.PREDIXY_REDIS_CLUSTER,
         ].join(','),
         role: 'redis_master',
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisInstances>) => getRedisInstances(params),
+    ),
   };
 
   const batchSelectedInstances = computed(() => ({

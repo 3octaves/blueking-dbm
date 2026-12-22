@@ -60,6 +60,7 @@
 
   import CurrentVersionColumn from '../common/CurrentVersionByClusterColumn.vue';
   import TargetVersionColumn from '../common/TargetVersionByClusterColumn.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   interface Props {
     nodeType: string;
@@ -152,11 +153,12 @@
 
   const tabListConfig = {
     [ClusterTypes.REDIS]: {
-      getResourceList: (params: ServiceParameters<typeof getRedisList>) =>
-        getRedisList({
+      getResourceList: withFixedParams(
+        {
           cluster_type: clusterRedisTypeList,
-          ...params,
-        }),
+        },
+        (params: ServiceParameters<typeof getRedisList>) => getRedisList(params),
+      ),
     },
   } as unknown as Record<ClusterTypes, TabItem>;
 

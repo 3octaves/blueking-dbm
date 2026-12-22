@@ -53,6 +53,7 @@
   import ClusterNameBatchEdit from './components/ClusterNameBatchEdit.vue';
   import DatabasesBatchEdit from './components/DatabasesBatchEdit.vue';
   import HostBatchEdit from './components/HostBatchEdit.vue';
+  import { withFixedParams } from '@components/selector-with-fixed-params';
 
   export interface Domain {
     cluster_name: string;
@@ -389,14 +390,15 @@
 
   // 限定城市/管控区域下的单节点集群主机（cluster_type: REDIS_INSTANCE），主库角色
   const dataSourceMap = {
-    [ClusterTypes.REDIS]: (params: ServiceParameters<typeof getRedisMachineList>) =>
-      getRedisMachineList({
-        ...params,
+    [ClusterTypes.REDIS]: withFixedParams(
+      {
         bk_city_name: props.cityInfo.city_name,
         bk_cloud_id: props.cloudId as number,
         cluster_type: ClusterTypes.REDIS_INSTANCE,
         instance_role: 'redis_master',
-      }),
+      },
+      (params: ServiceParameters<typeof getRedisMachineList>) => getRedisMachineList(params),
+    ),
   };
 
   // 异常主机禁选
