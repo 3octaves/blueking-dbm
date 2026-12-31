@@ -6,7 +6,9 @@
     :min-width="130"
     :title="t('操作')">
     <template #default="{ row }: { row: TicketModel }">
-      <ProcessTimerExce :data="row">
+      <ProcessTimerExce
+        v-if="row.hasAction('FIRE_TIMER')"
+        :data="row">
         <BkButton
           v-bk-tooltips="'FIRE_TIMER'"
           text
@@ -14,7 +16,9 @@
           {{ t('立即执行') }}
         </BkButton>
       </ProcessTimerExce>
-      <ProcessTerminate :data="row">
+      <ProcessTerminate
+        v-if="row.hasAction('TERMINATE_TICKET')"
+        :data="row">
         <BkButton
           v-bk-tooltips="'TERMINATE_TICKET'"
           class="ml-8"

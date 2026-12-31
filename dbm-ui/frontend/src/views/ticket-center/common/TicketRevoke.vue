@@ -1,5 +1,6 @@
 <template>
   <DbPopconfirm
+    v-if="isRender"
     :confirm-handler="handleRevoke"
     :content="t('撤销后，单据将作废处理')"
     :title="t('确定撤销单据')">
@@ -15,11 +16,9 @@
   import { useI18n } from 'vue-i18n';
 
   import TicketModel from '@services/model/ticket/ticket';
-  import { batchProcessTicket } from '@services/source/ticketFlow';
+  import { batchProcessTicket, handleTicketActionError } from '@services/source/ticketFlow';
 
   import { useEventBus } from '@hooks';
-
-  import { useUserProfile } from '@stores';
 
   interface Props {
     data: TicketModel;
@@ -29,12 +28,10 @@
 
   const props = defineProps<Props>();
 
-  const { username } = useUserProfile();
-
   const { t } = useI18n();
   const eventBus = useEventBus();
 
-  const isRender = computed(() => props.status === TicketModel.STATUS_APPROVE && props.data.creator === username);
+  const isRender = computed(() => props.status === TicketModel.STATUS_APPROVE && props.data.hasAction('REVOKE_TICKET'));
 
   const handleRevoke = () =>
     batchProcessTicket({
@@ -43,7 +40,9 @@
         versions: { [props.data.id]: props.data.version },
       },
       ticket_ids: [props.data.id],
-    }).then(() => {
-      eventBus.emit('refreshTicketStatus');
-    });
+    })
+      .then(() => {
+        eventBus.emit('refreshTicketStatus');
+      })
+      .catch(handleTicketActionError(eventBus.emit));
 </script>

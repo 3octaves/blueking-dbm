@@ -13,6 +13,10 @@
 
 import FlowMode from '@services/model/ticket/flow';
 
+import { messageError } from '@utils';
+
+import { t } from '@locales/index';
+
 import http, { type IRequestPayload } from '../http';
 
 const path = '/apis/tickets';
@@ -48,24 +52,24 @@ export function getTicketFlows<D = unknown>(params: { id: number }) {
 
 // 单据终止
 export function revokeTicket(params: { remark?: string; ticket_ids: number[] }) {
-  return http.post(`${path}/revoke_ticket/`, params);
+  return http.post(`${path}/revoke_ticket/`, params, withTicketActionPayload());
 }
 
 // 单据流程终止
 export function revokeFlow(params: { flow_id: number; id: number }) {
-  return http.post(`${path}/${params.id}/revoke_flow/`, { flow_id: params.flow_id });
+  return http.post(`${path}/${params.id}/revoke_flow/`, { flow_id: params.flow_id }, withTicketActionPayload());
 }
 
 // 单据流程重试
 export function retryFlow(params: { flow_id: number; id: number }) {
-  return http.post(`${path}/${params.id}/retry_flow/`, { flow_id: params.flow_id });
+  return http.post(`${path}/${params.id}/retry_flow/`, { flow_id: params.flow_id }, withTicketActionPayload());
 }
 
 export function processTodo(params: { action: string; id: number; params: Record<string, any>; todo_id: number }) {
   const realParams = { ...params } as { id?: number };
   delete realParams.id;
 
-  return http.post(`${path}/${params.id}/process_todo/`, realParams);
+  return http.post(`${path}/${params.id}/process_todo/`, realParams, withTicketActionPayload());
 }
 
 // 获取单据数量
@@ -107,7 +111,7 @@ export function batchProcessTicket(
   },
   payload = {} as IRequestPayload,
 ) {
-  return http.post(`${path}/batch_process_ticket/`, params, payload);
+  return http.post(`${path}/batch_process_ticket/`, params, withTicketActionPayload(payload));
 }
 
 // 批量待办处理，version 为操作者所见的单据内容版本
@@ -121,7 +125,7 @@ export function batchProcessTodo(
   },
   payload = {} as IRequestPayload,
 ) {
-  return http.post(`${path}/batch_process_todo/`, params, payload);
+  return http.post(`${path}/batch_process_todo/`, params, withTicketActionPayload(payload));
 }
 
 // 获取单据关联任务流程信息
@@ -143,5 +147,5 @@ export function operateTimerFlow(params: {
   flow_id: number;
   trigger_time?: string;
 }) {
-  return http.post(`${path}/operate_timer_flow/`, params);
+  return http.post(`${path}/operate_timer_flow/`, params, withTicketActionPayload());
 }

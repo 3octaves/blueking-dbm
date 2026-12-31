@@ -33,8 +33,11 @@
       style="color: #979ba5">
       {{ utcDisplayTime(data.done_at) }}
     </div>
-    <div class="mt-12">
+    <div
+      v-if="isCanOperation"
+      class="mt-12">
       <ProcessPass
+        v-if="ticketData.hasAction('APPROVE_TICKET')"
         :data="ticketData"
         :todo-data="data">
         <BkButton
@@ -45,6 +48,7 @@
         </BkButton>
       </ProcessPass>
       <ProcessRefuse
+        v-if="ticketData.hasAction('REFUSE_TICKET')"
         :data="ticketData"
         :todo-data="data">
         <BkButton
@@ -55,7 +59,7 @@
         </BkButton>
       </ProcessRefuse>
       <BkButton
-        v-if="isTicketModifiable(ticketData.ticket_type)"
+        v-if="ticketData.hasAction('MODIFY_ON_BEHALF') && isTicketModifiable(ticketData.ticket_type)"
         v-bk-tooltips="'MODIFY_ON_BEHALF'"
         class="w-88 ml-8"
         @click="handleOnBehalf">
@@ -70,8 +74,6 @@
   import FlowMode from '@services/model/ticket/flow';
   import TicketModifyRecordModel from '@services/model/ticket/modify-record';
   import TicketModel from '@services/model/ticket/ticket';
-
-  import { useUserProfile } from '@stores';
 
   import CostTimer from '@components/cost-timer/CostTimer.vue';
 
@@ -91,15 +93,14 @@
   const props = defineProps<Props>();
 
   const { t } = useI18n();
-  const { isSuperuser, username } = useUserProfile();
   const openTicketModify = useOpenTicketModify();
 
-  // 代为修改与「通过 / 拒绝」同一权限判据
+  // 与后端审批权限同源，代为修改仍另受改单接入名单约束
   const isCanOperation = computed(
     () =>
-      props.data.operators.includes(username) ||
-      props.ticketData.todo_helpers.includes(username) ||
-      (isSuperuser && props.ticketData.todo_helpers.includes('admin')),
+      props.ticketData.hasAction('APPROVE_TICKET') ||
+      props.ticketData.hasAction('REFUSE_TICKET') ||
+      props.ticketData.hasAction('MODIFY_ON_BEHALF'),
   );
 
   const handleOnBehalf = () => {

@@ -5,7 +5,9 @@
     :title="t('操作')"
     :width="100">
     <template #default="{ row }: { row: TicketModel }">
-      <ProcessPass :data="row">
+      <ProcessPass
+        v-if="row.hasAction('APPROVE_TICKET')"
+        :data="row">
         <BkButton
           v-bk-tooltips="'APPROVE_TICKET'"
           text
@@ -13,7 +15,9 @@
           {{ t('通过') }}
         </BkButton>
       </ProcessPass>
-      <ProcessRefuse :data="row">
+      <ProcessRefuse
+        v-if="row.hasAction('REFUSE_TICKET')"
+        :data="row">
         <BkButton
           v-bk-tooltips="'REFUSE_TICKET'"
           class="ml-8"
