@@ -17,6 +17,28 @@ import http, { type IRequestPayload } from '../http';
 
 const path = '/apis/tickets';
 
+// 单据层权限 / 状态类错误：不弹全局提示，交给调用方展示后端 message 并刷新单据
+const TICKET_ACTION_ERROR_CODES = [8704018, 8704019];
+
+const withTicketActionPayload = (payload: IRequestPayload = {}): IRequestPayload => ({
+  ...payload,
+  catchErrorCodes: [...TICKET_ACTION_ERROR_CODES, ...(payload.catchErrorCodes || [])],
+});
+
+/**
+ * 单据操作错误处理：权限 / 状态类错误（已由请求层抑制全局提示）展示后端 message 并刷新单据状态与详情，
+ * 按最新 allowed_actions 重渲染；其余 reject 不提示，继续 reject 让确认气泡保持打开
+ */
+export const handleTicketActionError = (emit: (event: string) => void) => (error: unknown) => {
+  const body = error as { code?: number; message?: string } | undefined;
+  if (TICKET_ACTION_ERROR_CODES.includes(Number(body?.code))) {
+    messageError(body?.message || t('系统错误'));
+    emit('refreshTicketStatus');
+    emit('refreshTicketData');
+  }
+  return Promise.reject(error);
+};
+
 /**
  * 获取单据流程
  */
