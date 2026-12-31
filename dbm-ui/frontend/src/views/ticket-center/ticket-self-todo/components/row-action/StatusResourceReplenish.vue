@@ -7,6 +7,7 @@
     <template #default="{ row }: { row: TicketModel }">
       <ProcessResourceReplenish :data="row">
         <BkButton
+          v-bk-tooltips="'RETRY_REPLENISH'"
           text
           theme="primary">
           {{ t('重试') }}
@@ -14,6 +15,7 @@
       </ProcessResourceReplenish>
       <ProcessTerminate :data="row">
         <BkButton
+          v-bk-tooltips="'TERMINATE_TICKET'"
           class="ml-8"
           text
           theme="primary">

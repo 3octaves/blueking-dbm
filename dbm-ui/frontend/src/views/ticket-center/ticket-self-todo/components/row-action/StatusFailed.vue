@@ -14,6 +14,7 @@
       </BkButton>
       <ProcessTerminate :data="row">
         <BkButton
+          v-bk-tooltips="'TERMINATE_TICKET'"
           class="ml-8"
           text
           theme="primary">

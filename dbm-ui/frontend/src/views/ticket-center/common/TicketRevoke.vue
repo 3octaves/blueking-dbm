@@ -1,10 +1,11 @@
 <template>
   <DbPopconfirm
-    v-if="isRender"
     :confirm-handler="handleRevoke"
     :content="t('撤销后，单据将作废处理')"
     :title="t('确定撤销单据')">
-    <BkButton theme="danger">
+    <BkButton
+      v-bk-tooltips="'REVOKE_TICKET'"
+      theme="danger">
       {{ t('撤销单据') }}
     </BkButton>
   </DbPopconfirm>

@@ -69,13 +69,21 @@
       :confirm-handler="handleExec"
       :content="t('将会立即进入下一节点，请谨慎操作！')"
       :title="t('确认跳过定时步骤，立即执行？')">
-      <BkButton theme="primary">{{ t('立即执行') }}</BkButton>
+      <BkButton
+        v-bk-tooltips="'FIRE_TIMER'"
+        theme="primary">
+        {{ t('立即执行') }}
+      </BkButton>
     </DbPopconfirm>
     <ModifyTimer
       :flow-data="flowData"
       :ticket-data="ticketData"
       :todo-data="data">
-      <BkButton class="ml-8">{{ t('修改定时') }}</BkButton>
+      <BkButton
+        v-bk-tooltips="'MODIFY_TIMER'"
+        class="ml-8">
+        {{ t('修改定时') }}
+      </BkButton>
     </ModifyTimer>
   </div>
 </template>

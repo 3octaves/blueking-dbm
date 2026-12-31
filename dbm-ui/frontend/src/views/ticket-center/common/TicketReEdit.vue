@@ -14,6 +14,7 @@
 <template>
   <BkButton
     v-if="isRender"
+    v-bk-tooltips="'RE_EDIT_TICKET'"
     theme="primary"
     @click="handleReEdit">
     {{ t('重新编辑') }}

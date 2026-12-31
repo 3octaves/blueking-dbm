@@ -6,6 +6,7 @@
       label="APPROVE"
       style="width: 100%">
       <DbTag
+        v-bk-tooltips="'RETRY_REPLENISH'"
         theme="success"
         type="stroke">
         {{ t('重试') }}
@@ -16,6 +17,7 @@
       label="TERMINATE"
       style="margin-left: 0">
       <DbTag
+        v-bk-tooltips="'TERMINATE_TICKET'"
         theme="danger"
         type="stroke">
         {{ t('终止单据') }}

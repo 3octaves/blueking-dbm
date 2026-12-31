@@ -41,6 +41,7 @@
         :data="ticketData"
         :todo-data="data">
         <BkButton
+          v-bk-tooltips="'CONFIRM_EXECUTE'"
           class="w-88 mt-12"
           theme="primary">
           {{ t('确认执行') }}

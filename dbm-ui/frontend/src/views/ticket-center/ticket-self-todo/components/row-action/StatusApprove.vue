@@ -7,6 +7,7 @@
     <template #default="{ row }: { row: TicketModel }">
       <ProcessPass :data="row">
         <BkButton
+          v-bk-tooltips="'APPROVE_TICKET'"
           text
           theme="primary">
           {{ t('通过') }}
@@ -14,6 +15,7 @@
       </ProcessPass>
       <ProcessRefuse :data="row">
         <BkButton
+          v-bk-tooltips="'REFUSE_TICKET'"
           class="ml-8"
           text
           theme="primary">

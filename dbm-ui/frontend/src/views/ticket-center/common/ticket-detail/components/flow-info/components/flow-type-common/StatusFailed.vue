@@ -57,6 +57,7 @@
           :data="ticketDetail"
           :flow-data="data">
           <BkButton
+            v-bk-tooltips="'RETRY_CREATE_FLOW'"
             class="w-88"
             theme="primary">
             {{ t('失败重试') }}

@@ -31,6 +31,7 @@
         :data="ticketData"
         :todo-data="data">
         <BkButton
+          v-bk-tooltips="'RETRY_REPLENISH'"
           class="w-88"
           theme="primary">
           {{ t('重试') }}
@@ -38,6 +39,7 @@
       </ProcessResourceReplenish>
       <BkButton
         v-if="isTicketModifiable(ticketData.ticket_type)"
+        v-bk-tooltips="'ADJUST_APPLY'"
         class="w-88 ml-8"
         @click="handleAdjustApply">
         {{ t('调整申请') }}

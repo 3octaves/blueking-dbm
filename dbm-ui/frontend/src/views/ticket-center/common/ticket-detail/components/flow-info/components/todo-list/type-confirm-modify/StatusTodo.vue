@@ -36,6 +36,7 @@
       v-if="isCanOperation"
       class="mt-12">
       <BkButton
+        v-bk-tooltips="'CONFIRM_MODIFY'"
         class="w-88"
         theme="primary"
         @click="handleShowConfirm">
@@ -43,6 +44,7 @@
       </BkButton>
       <BkButton
         v-if="isCreator"
+        v-bk-tooltips="'RE_EDIT_TICKET'"
         class="w-88 ml-8"
         @click="handleReEdit">
         {{ t('重新编辑') }}

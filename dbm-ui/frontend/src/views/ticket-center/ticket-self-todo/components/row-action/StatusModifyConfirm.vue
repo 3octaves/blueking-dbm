@@ -19,6 +19,7 @@
     :title="t('操作')">
     <template #default="{ row }: { row: TicketModel }">
       <BkButton
+        v-bk-tooltips="'CONFIRM_MODIFY'"
         text
         theme="primary"
         @click="() => handleConfirm(row)">

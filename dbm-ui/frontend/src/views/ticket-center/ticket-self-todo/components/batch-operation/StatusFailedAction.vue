@@ -6,6 +6,7 @@
       label="TERMINATE"
       style="margin-left: 0">
       <DbTag
+        v-bk-tooltips="'TERMINATE_TICKET'"
         theme="danger"
         type="stroke">
         {{ t('终止单据') }}

@@ -2,7 +2,9 @@
   <ProcessFailedTerminate
     v-if="isRender"
     :data="data">
-    <BkButton theme="danger">
+    <BkButton
+      v-bk-tooltips="'TERMINATE_TICKET'"
+      theme="danger">
       {{ t('终止单据') }}
     </BkButton>
   </ProcessFailedTerminate>
@@ -34,6 +36,7 @@
         TicketModel.STATUS_FAILED,
         TicketModel.STATUS_INNER_TODO,
         TicketModel.STATUS_RESOURCE_REPLENISH,
+        TicketModel.STATUS_RUNNING,
         TicketModel.STATUS_TIMER,
         TicketModel.STATUS_TODO,
       ].includes(props.status) &&

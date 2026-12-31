@@ -31,6 +31,7 @@
         :data="ticketData"
         :todo-data="data">
         <BkButton
+          v-bk-tooltips="'RETRY_REPLENISH'"
           class="w-88"
           theme="primary">
           {{ t('重试') }}

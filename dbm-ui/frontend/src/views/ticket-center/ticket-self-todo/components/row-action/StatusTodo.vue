@@ -7,6 +7,7 @@
     <template #default="{ row }: { row: TicketModel }">
       <ProcessApproveExce :data="row">
         <BkButton
+          v-bk-tooltips="'CONFIRM_EXECUTE'"
           text
           theme="primary">
           {{ t('确认执行') }}
@@ -14,6 +15,7 @@
       </ProcessApproveExce>
       <ProcessTerminate :data="row">
         <BkButton
+          v-bk-tooltips="'TERMINATE_TICKET'"
           class="ml-8"
           text
           theme="primary">

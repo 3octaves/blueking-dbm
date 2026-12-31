@@ -6,6 +6,7 @@
       label="APPROVE"
       style="width: 100%">
       <DbTag
+        v-bk-tooltips="'APPROVE_TICKET'"
         theme="success"
         type="stroke">
         {{ t('通过') }}
@@ -16,6 +17,7 @@
       label="TERMINATE"
       style="margin-left: 0">
       <DbTag
+        v-bk-tooltips="'REFUSE_TICKET'"
         theme="danger"
         type="stroke">
         {{ t('拒绝') }}

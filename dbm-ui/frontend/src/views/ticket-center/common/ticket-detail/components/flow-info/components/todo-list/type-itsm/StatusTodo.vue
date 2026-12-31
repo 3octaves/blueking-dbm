@@ -33,13 +33,12 @@
       style="color: #979ba5">
       {{ utcDisplayTime(data.done_at) }}
     </div>
-    <div
-      v-if="isCanOperation"
-      class="mt-12">
+    <div class="mt-12">
       <ProcessPass
         :data="ticketData"
         :todo-data="data">
         <BkButton
+          v-bk-tooltips="'APPROVE_TICKET'"
           class="w-88"
           theme="primary">
           {{ t('通过') }}
@@ -49,6 +48,7 @@
         :data="ticketData"
         :todo-data="data">
         <BkButton
+          v-bk-tooltips="'REFUSE_TICKET'"
           class="w-88 ml-8"
           theme="danger">
           {{ t('拒绝') }}
@@ -56,6 +56,7 @@
       </ProcessRefuse>
       <BkButton
         v-if="isTicketModifiable(ticketData.ticket_type)"
+        v-bk-tooltips="'MODIFY_ON_BEHALF'"
         class="w-88 ml-8"
         @click="handleOnBehalf">
         {{ t('代为修改') }}
